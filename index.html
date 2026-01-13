@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Mario Web Game</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            background-color: #63c0f5;
+            font-family: 'Arial', sans-serif;
+            touch-action: manipulation;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            background-image: url('assets/background.png');
+            background-repeat: repeat-x;
+            background-position: 0 bottom;
+            overflow: hidden;
+            transition: background-image 1s ease-in-out;
+        }
+        
+        #mario {
+            position: absolute;
+            width: 40px;
+            height: 56px;
+            bottom: 50px;
+            left: 50px;
+            background-image: url('assets/mario.png');
+            background-size: cover;
+            z-index: 10;
+            transition: filter 0.3s ease-in-out;
+        }
+        
+        .super-mode {
+            filter: brightness(1.5) saturate(1.5) hue-rotate(15deg) !important;
+            box-shadow: 0 0 15px gold;
+        }
+        
+        .platform {
+            position: absolute;
+            background-color: #5a3921;
+            background-image: url('assets/brick.png');
+            background-size: contain;
+            transition: background-image 1s ease-in-out;
+        }
+        
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 50px;
+            background-color: #5a3921;
+            background-image: url('assets/ground.png');
+            background-repeat: repeat-x;
+            background-size: contain;
+            transition: background-image 1s ease-in-out;
+        }
+        
+        .coin {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-image: url('assets/coin.png');
+            background-size: cover;
+            z-index: 5;
+        }
+        
+        .mushroom {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-image: url('assets/mushroom.png');
+            background-size: cover;
+            z-index: 5;
+            animation: bounce 0.8s infinite alternate;
+        }
+        
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+        
+        .enemy {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background-image: url('assets/goomba.png');
+            background-size: cover;
+            z-index: 5;
+        }
+        
+        #score {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        #lives {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+        }
+        
+        .life-icon {
+            width: 20px;
+            height: 28px;
+            background-image: url('assets/mario.png');
+            background-size: cover;
+            margin-right: 5px;
+            display: inline-block;
+        }
+        
+        #stage-indicator {
+            position: absolute;
+            top: 40px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        #stage-transition {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        #stage-transition h1 {
+            color: white;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #stage-transition p {
+            color: white;
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        #next-score-target {
+            position: absolute;
+            top: 40px;
+            right: 10px;
+            color: gold;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        #power-up-indicator {
+            position: absolute;
+            top: 70px;
+            left: 10px;
+            color: gold;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+        
+        #power-up-timer {
+            position: absolute;
+            top: 70px;
+            left: 130px;
+            width: 100px;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        #power-up-timer-bar {
+            height: 100%;
+            width: 100%;
+            background-color: gold;
+            border-radius: 5px;
+            transition: width 0.1s linear;
+        }
+        
+        #controls {
+            position: fixed;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            user-select: none;
+            pointer-events: auto;
+        }
+        
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        #start-screen h1 {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 0 20px;
+        }
+        
+        #start-btn {
+            padding: 12px 24px;
+            background-color: #e52521;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        #audio-test-link {
+            color: #ffcc00;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        #game-over-screen h1 {
+            color: white;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #game-over-screen p {
+            color: white;
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        #restart-btn {
+            padding: 12px 24px;
+            background-color: #e52521;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        #game-complete-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        #game-complete-screen h1 {
+            color: gold;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #game-complete-screen p {
+            color: white;
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        #play-again-btn {
+            padding: 12px 24px;
+            background-color: #e52521;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        
+        .blink {
+            animation: blink-animation 0.5s steps(5, start) 3;
+        }
+        
+        @keyframes blink-animation {
+            to {
+                visibility: hidden;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            #game-container {
+                height: 100vh;
+                max-width: 800px;
+                max-height: 600px;
+                border: 2px solid #333;
+                border-radius: 8px;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+            }
+            
+            #mario {
+                width: 50px;
+                height: 70px;
+            }
+            
+            .coin {
+                width: 25px;
+                height: 25px;
+            }
+            
+            .mushroom {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .enemy {
+                width: 40px;
+                height: 40px;
+            }
+            
+            #score {
+                font-size: 24px;
+            }
+            
+            #lives {
+                font-size: 24px;
+            }
+            
+            .life-icon {
+                width: 24px;
+                height: 34px;
+            }
+            
+            #stage-indicator {
+                font-size: 22px;
+                top: 50px;
+            }
+            
+            #next-score-target {
+                font-size: 22px;
+                top: 50px;
+            }
+            
+            #power-up-indicator {
+                font-size: 22px;
+                top: 90px;
+            }
+            
+            #power-up-timer {
+                top: 90px;
+                left: 180px;
+                width: 150px;
+                height: 15px;
+            }
+            
+            #controls {
+                display: none;
+            }
+            
+            #start-screen h1 {
+                font-size: 36px;
+            }
+            
+            #start-btn {
+                padding: 15px 30px;
+                font-size: 20px;
+            }
+            
+            #audio-test-link {
+                font-size: 16px;
+            }
+        }
+        
+        /* Landscape mode adjustments for mobile */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #mario {
+                width: 35px;
+                height: 49px;
+            }
+            
+            .ground {
+                height: 40px;
+            }
+            
+            .coin {
+                width: 18px;
+                height: 18px;
+            }
+            
+            .mushroom {
+                width: 25px;
+                height: 25px;
+            }
+            
+            .enemy {
+                width: 30px;
+                height: 30px;
+            }
+            
+            #controls {
+                bottom: 5px;
+            }
+            
+            .control-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+            
+            #start-screen h1 {
+                font-size: 24px;
+                margin-bottom: 10px;
+            }
+            
+            #start-btn {
+                padding: 8px 16px;
+                font-size: 16px;
+                margin-bottom: 10px;
+            }
+            
+            #lives {
+                font-size: 16px;
+            }
+            
+            .life-icon {
+                width: 16px;
+                height: 22px;
+            }
+            
+            #stage-indicator {
+                font-size: 16px;
+                top: 35px;
+            }
+            
+            #next-score-target {
+                font-size: 16px;
+                top: 35px;
+            }
+            
+            #power-up-indicator {
+                font-size: 16px;
+                top: 60px;
+            }
+            
+            #power-up-timer {
+                top: 60px;
+                left: 120px;
+                width: 80px;
+                height: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="mario"></div>
+        <div class="ground"></div>
+        <div id="score">Score: 0</div>
+        <div id="lives">
+            <div class="life-icon"></div>
+            <div class="life-icon"></div>
+            <div class="life-icon"></div>
+            <span>x 3</span>
+        </div>
+        <div id="stage-indicator">Stage 1</div>
+        <div id="next-score-target">Next Stage: 200</div>
+        <div id="power-up-indicator">SUPER MODE!</div>
+        <div id="power-up-timer"><div id="power-up-timer-bar"></div></div>
+        
+        <div id="start-screen">
+            <h1>Super Mario Web Game</h1>
+            <button id="start-btn">Start Game</button>
+            <a id="audio-test-link" href="audio_test.html">Audio not working? Click here to test</a>
+        </div>
+        
+        <div id="game-over-screen">
+            <h1>Game Over</h1>
+            <p>Final Score: <span id="final-score">0</span></p>
+            <button id="restart-btn">Play Again</button>
+        </div>
+        
+        <div id="game-complete-screen">
+            <h1>Congratulations!</h1>
+            <p>You completed all 3 stages!</p>
+            <p>Final Score: <span id="complete-score">0</span></p>
+            <button id="play-again-btn">Play Again</button>
+        </div>
+        
+        <div id="stage-transition">
+            <h1>Stage <span id="current-stage-num">1</span> Complete!</h1>
+            <p>Score: <span id="current-score">0</span></p>
+            <p>Get ready for Stage <span id="next-stage-num">2</span>...</p>
+        </div>
+    </div>
+    
+    <div id="controls">
+        <div class="control-btn" id="left-btn">←</div>
+        <div class="control-btn" id="jump-btn">↑</div>
+        <div class="control-btn" id="right-btn">→</div>
+    </div>
+
+    <audio id="background-music" preload="auto" loop>
+        <source src="assets/music.mp3" type="audio/mp3">
+    </audio>
+    
+    <audio id="jump-sound" preload="auto">
+        <source src="assets/jump.mp3" type="audio/mp3">
+    </audio>
+    
+    <audio id="coin-sound" preload="auto">
+        <source src="assets/coin.mp3" type="audio/mp3">
+    </audio>
+    
+    <audio id="power-up-sound" preload="auto">
+        <source src="assets/jump.mp3" type="audio/mp3">
+    </audio>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game variables
+            let gameStarted = false;
+            let score = 0;
+            let lives = 3;
+            let currentStage = 1;
+            
+            // Score thresholds for stage progression
+            const stageScoreThresholds = {
+                1: 200,  // Stage 1 to 2: Score 200
+                2: 400   // Stage 2 to 3: Score 400
+            };
+            
+            // Super mode variables
+            let isSuperMode = false;
+            let superModeTimeLeft = 0;
+            let superModeMaxTime = 10; // 10 seconds of super mode
+            let superModeTimer = null;
+            
+            let isJumping = false;
+            let isMovingLeft = false;
+            let isMovingRight = false;
+            let gravity = 0.9;
+            let jumpForce = 15;
+            let marioVelocityY = 0;
+            let gameSpeed = 5;
+            let platforms = [];
+            let coins = [];
+            let mushrooms = [];
+            let enemies = [];
+            let gameInterval;
+            let backgroundPos = 0;
+            let audioInitialized = false;
+            let isInvulnerable = false;
+            let isTransitioning = false;
+            
+            // Stage assets
+            const stageAssets = {
+                1: {
+                    background: 'assets/stages/stage1_background.png',
+                    ground: 'assets/stages/stage1_ground.png',
+                    brick: 'assets/stages/stage1_brick.png'
+                },
+                2: {
+                    background: 'assets/stages/stage2_background.png',
+                    ground: 'assets/stages/stage2_ground.png',
+                    brick: 'assets/stages/stage2_brick.png'
+                },
+                3: {
+                    background: 'assets/stages/stage3_background.png',
+                    ground: 'assets/stages/stage3_ground.png',
+                    brick: 'assets/stages/stage3_brick.png'
+                }
+            };
+            
+            // DOM elements
+            const gameContainer = document.getElementById('game-container');
+            const mario = document.getElementById('mario');
+            const scoreDisplay = document.getElementById('score');
+            const livesDisplay = document.getElementById('lives');
+            const stageIndicator = document.getElementById('stage-indicator');
+            const nextScoreTarget = document.getElementById('next-score-target');
+            const powerUpIndicator = document.getElementById('power-up-indicator');
+            const powerUpTimer = document.getElementById('power-up-timer');
+            const powerUpTimerBar = document.getElementById('power-up-timer-bar');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const gameCompleteScreen = document.getElementById('game-complete-screen');
+            const stageTransitionScreen = document.getElementById('stage-transition');
+            const finalScoreDisplay = document.getElementById('final-score');
+            const completeScoreDisplay = document.getElementById('complete-score');
+            const currentStageNumDisplay = document.getElementById('current-stage-num');
+            const nextStageNumDisplay = document.getElementById('next-stage-num');
+            const currentScoreDisplay = document.getElementById('current-score');
+            const startBtn = document.getElementById('start-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const playAgainBtn = document.getElementById('play-again-btn');
+            const leftBtn = document.getElementById('left-btn');
+            const rightBtn = document.getElementById('right-btn');
+            const jumpBtn = document.getElementById('jump-btn');
+            const backgroundMusic = document.getElementById('background-music');
+            const jumpSound = document.getElementById('jump-sound');
+            const coinSound = document.getElementById('coin-sound');
+            const powerUpSound = document.getElementById('power-up-sound');
+            const groundElement = document.querySelector('.ground');
+            
+            // Game dimensions
+            let gameWidth = gameContainer.clientWidth;
+            let gameHeight = gameContainer.clientHeight;
+            const marioWidth = parseInt(window.getComputedStyle(mario).width);
+            const marioHeight = parseInt(window.getComputedStyle(mario).height);
+            
+            // Adjust game parameters based on screen size
+            const isMobile = window.innerWidth < 768;
+            const isLandscape = window.innerHeight < 500 && window.innerWidth > window.innerHeight;
+            
+            // Adjust game speed and jump force based on screen size
+            if (isMobile) {
+                gameSpeed = isLandscape ? 4 : 4.5;
+                jumpForce = isLandscape ? 13 : 14;
+            }
+            
+            // Ground height
+            const groundHeight = parseInt(window.getComputedStyle(groundElement).height);
+            
+            // Mario position
+            let marioX = 50;
+            let marioY = gameHeight - marioHeight - groundHeight;
+            
+            // Initialize audio - silent version
+            function initializeAudio() {
+                if (audioInitialized) return;
+                
+                // Load all audio elements
+                backgroundMusic.load();
+                jumpSound.load();
+                coinSound.load();
+                powerUpSound.load();
+                
+                // Set volume
+                backgroundMusic.volume = 0.5;
+                jumpSound.volume = 0.7;
+                coinSound.volume = 0.7;
+                powerUpSound.volume = 0.8;
+                
+                audioInitialized = true;
+            }
+            
+            // Update lives display
+            function updateLivesDisplay() {
+                // Clear existing life icons
+                livesDisplay.innerHTML = '';
+                
+                // Add life icons based on current lives
+                for (let i = 0; i < lives; i++) {
+                    const lifeIcon = document.createElement('div');
+                    lifeIcon.className = 'life-icon';
+                    livesDisplay.appendChild(lifeIcon);
+                }
+                
+                // Add text
+                const lifeText = document.createElement('span');
+                lifeText.textContent = ` x ${lives}`;
+                livesDisplay.appendChild(lifeText);
+            }
+            
+            // Update score target display
+            function updateScoreTargetDisplay() {
+                if (currentStage < 3) {
+                    nextScoreTarget.textContent = `Next Stage: ${stageScoreThresholds[currentStage]}`;
+                    nextScoreTarget.style.display = 'block';
+                } else {
+                    nextScoreTarget.style.display = 'none';
+                }
+            }
+            
+            // Make Mario temporarily invulnerable
+            function makeInvulnerable() {
+                isInvulnerable = true;
+                mario.classList.add('blink');
+                
+                setTimeout(() => {
+                    isInvulnerable = false;
+                    mario.classList.remove('blink');
+                }, 2000); // 2 seconds of invulnerability
+            }
+            
+            // Activate super mode
+            function activateSuperMode() {
+                isSuperMode = true;
+                superModeTimeLeft = superModeMaxTime;
+                
+                // Show super mode indicator
+                powerUpIndicator.style.display = 'block';
+                powerUpTimer.style.display = 'block';
+                powerUpTimerBar.style.width = '100%';
+                
+                // Add super mode effect to Mario
+                mario.classList.add('super-mode');
+                
+                // Play power-up sound
+                try {
+                    powerUpSound.currentTime = 0;
+                    powerUpSound.play().catch(error => {
+                        console.error("Could not play power-up sound:", error);
+                    });
+                } catch (e) {
+                    console.error("Error playing power-up sound:", e);
+                }
+                
+                // Start super mode timer
+                if (superModeTimer) {
+                    clearInterval(superModeTimer);
+                }
+                
+                superModeTimer = setInterval(() => {
+                    superModeTimeLeft -= 0.1;
+                    const percentage = (superModeTimeLeft / superModeMaxTime) * 100;
+                    powerUpTimerBar.style.width = percentage + '%';
+                    
+                    if (superModeTimeLeft <= 0) {
+                        deactivateSuperMode();
+                    }
+                }, 100);
+            }
+            
+            // Deactivate super mode
+            function deactivateSuperMode() {
+                isSuperMode = false;
+                
+                // Hide super mode indicator
+                powerUpIndicator.style.display = 'none';
+                powerUpTimer.style.display = 'none';
+                
+                // Remove super mode effect from Mario
+                mario.classList.remove('super-mode');
+                
+                // Clear super mode timer
+                if (superModeTimer) {
+                    clearInterval(superModeTimer);
+                    superModeTimer = null;
+                }
+            }
+            
+            // Update stage assets
+            function updateStageAssets() {
+                const assets = stageAssets[currentStage];
+                
+                // Update background
+                gameContainer.style.backgroundImage = `url('${assets.background}')`;
+                
+                // Update ground
+                groundElement.style.backgroundImage = `url('${assets.ground}')`;
+                
+                // Update platforms
+                const platformElements = document.querySelectorAll('.platform');
+                platformElements.forEach(platform => {
+                    platform.style.backgroundImage = `url('${assets.brick}')`;
+                });
+                
+                // Update stage indicator
+                stageIndicator.textContent = `Stage ${currentStage}`;
+                
+                // Update score target
+                updateScoreTargetDisplay();
+            }
+            
+            // Check if score threshold reached for stage progression
+            function checkStageProgression() {
+                if (currentStage < 3 && score >= stageScoreThresholds[currentStage]) {
+                    showStageTransition();
+                    return true;
+                }
+                return false;
+            }
+            
+            // Show stage transition screen
+            function showStageTransition() {
+                isTransitioning = true;
+                
+                // Deactivate super mode if active
+                if (isSuperMode) {
+                    deactivateSuperMode();
+                }
+                
+                // Update text
+                currentStageNumDisplay.textContent = currentStage;
+                nextStageNumDisplay.textContent = currentStage + 1;
+                currentScoreDisplay.textContent = score;
+                
+                // Show transition screen
+                stageTransitionScreen.style.display = 'flex';
+                
+                // Hide after 3 seconds
+                setTimeout(() => {
+                    stageTransitionScreen.style.display = 'none';
+                    startNextStage();
+                }, 3000);
+            }
+            
+            // Start next stage
+            function startNextStage() {
+                currentStage++;
+                
+                // Update stage assets
+                updateStageAssets();
+                
+                // Reset Mario position
+                marioX = 50;
+                marioY = gameHeight - marioHeight - groundHeight;
+                mario.style.left = marioX + 'px';
+                mario.style.bottom = (gameHeight - marioY - marioHeight) + 'px';
+                
+                // Make Mario invulnerable temporarily
+                makeInvulnerable();
+                
+                // Resume game
+                isTransitioning = false;
+            }
+            
+            // Prevent scrolling when touching game controls
+            document.addEventListener('touchmove', function(e) {
+                if (gameStarted) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            
+            // Start game
+            startBtn.addEventListener('click', function() {
+                initializeAudio();
+                startGame();
+            });
+            
+            // Restart game
+            restartBtn.addEventListener('click', function() {
+                gameOverScreen.style.display = 'none';
+                startGame();
+            });
+            
+            // Play again after completing all stages
+            playAgainBtn.addEventListener('click', function() {
+                gameCompleteScreen.style.display = 'none';
+                startGame();
+            });
+            
+            // Initialize audio on any user interaction
+            document.addEventListener('click', initializeAudio);
+            document.addEventListener('keydown', initializeAudio);
+            document.addEventListener('touchstart', initializeAudio);
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                // Update game dimensions
+                const newGameWidth = gameContainer.clientWidth;
+                const newGameHeight = gameContainer.clientHeight;
+                
+                // Adjust Mario's position if necessary
+                if (marioX > newGameWidth - marioWidth) {
+                    marioX = newGameWidth - marioWidth;
+                }
+                
+                // Update ground height
+                const newGroundHeight = parseInt(window.getComputedStyle(groundElement).height);
+                
+                // Adjust Mario's vertical position if on ground
+                if (marioY >= gameHeight - marioHeight - groundHeight) {
+                    marioY = newGameHeight - marioHeight - newGroundHeight;
+                }
+                
+                // Update stored dimensions
+                gameWidth = newGameWidth;
+                gameHeight = newGameHeight;
+            });
+            
+            function startGame() {
+                startScreen.style.display = 'none';
+                gameStarted = true;
+                
+                // Reset game state
+                currentStage = 1;
+                score = 0;
+                scoreDisplay.textContent = 'Score: 0';
+                
+                // Reset lives if starting a new game
+                if (lives <= 0) {
+                    lives = 3;
+                }
+                
+                // Deactivate super mode if active
+                if (isSuperMode) {
+                    deactivateSuperMode();
+                }
+                
+                // Update lives display
+                updateLivesDisplay();
+                
+                // Update stage assets
+                updateStageAssets();
+                
+                // Try to play background music
+                backgroundMusic.play().catch(error => {
+                    console.error("Could not play background music:", error);
+                });
+                
+                // Clear any existing game elements
+                clearGameElements();
+                
+                // Create elements for the first stage
+                createStageElements();
+                
+                // Reset Mario position
+                marioX = 50;
+                marioY = gameHeight - marioHeight - groundHeight;
+                mario.style.left = marioX + 'px';
+                mario.style.bottom = (gameHeight - marioY - marioHeight) + 'px';
+                
+                // Start game loop
+                if (gameInterval) {
+                    clearInterval(gameInterval);
+                }
+                gameInterval = setInterval(updateGame, 20);
+            }
+            
+            function createStageElements() {
+                platforms = [];
+                coins = [];
+                mushrooms = [];
+                enemies = [];
+                backgroundPos = 0;
+                
+                // Create initial platforms - adjust based on screen size
+                const platformSpacing = isMobile ? (isLandscape ? 200 : 250) : 300;
+                const platformHeight = isMobile ? 25 : 30;
+                
+                createPlatform(platformSpacing, gameHeight - 150, 200, platformHeight);
+                createPlatform(platformSpacing * 2, gameHeight - 200, 150, platformHeight);
+                createPlatform(platformSpacing * 3, gameHeight - 250, 200, platformHeight);
+                
+                // Create initial coins - more coins in Stage 1 and Stage 2
+                if (currentStage === 1) {
+                    // Create more coins in Stage 1 for easier scoring
+                    for (let i = 0; i < 5; i++) {
+                        createCoin(platformSpacing + 30 + i * 30, gameHeight - 200);
+                    }
+                    for (let i = 0; i < 4; i++) {
+                        createCoin(platformSpacing * 2 + 30 + i * 30, gameHeight - 250);
+                    }
+                    for (let i = 0; i < 5; i++) {
+                        createCoin(platformSpacing * 3 + 30 + i * 30, gameHeight - 300);
+                    }
+                    
+                    // Add some coins on the ground level too
+                    for (let i = 0; i < 3; i++) {
+                        createCoin(200 + i * 50, gameHeight - groundHeight - 50);
+                    }
+                } else if (currentStage === 2) {
+                    // Create more coins in Stage 2 as well
+                    for (let i = 0; i < 4; i++) {
+                        createCoin(platformSpacing + 40 + i * 35, gameHeight - 200);
+                    }
+                    for (let i = 0; i < 5; i++) {
+                        createCoin(platformSpacing * 2 + 25 + i * 25, gameHeight - 250);
+                    }
+                    for (let i = 0; i < 4; i++) {
+                        createCoin(platformSpacing * 3 + 40 + i * 35, gameHeight - 300);
+                    }
+                    
+                    // Add coins in a pattern on the ground level
+                    for (let i = 0; i < 5; i++) {
+                        createCoin(150 + i * 60, gameHeight - groundHeight - 50);
+                    }
+                } else {
+                    // Normal coin distribution for other stages
+                    createCoin(platformSpacing + 50, gameHeight - 200);
+                    createCoin(platformSpacing * 2 + 50, gameHeight - 250);
+                    createCoin(platformSpacing * 3 + 50, gameHeight - 300);
+                }
+                
+                // Create initial mushrooms (only in stages 2 and 3)
+                if (currentStage >= 2) {
+                    createMushroom(platformSpacing * 1.5, gameHeight - 200);
+                }
+                
+                // Create initial enemies
+                createEnemy(platformSpacing * 1.5, gameHeight - groundHeight - (isMobile ? 35 : 40));
+                createEnemy(platformSpacing * 2.5, gameHeight - groundHeight - (isMobile ? 35 : 40));
+                
+                // Generate new elements periodically
+                if (window.elementGenerator) {
+                    clearInterval(window.elementGenerator);
+                }
+                window.elementGenerator = setInterval(function() {
+                    if (!gameStarted || isTransitioning) return;
+                    
+                    const platformY = gameHeight - 150 - Math.random() * 200;
+                    createPlatform(gameWidth + Math.random() * 300, platformY, 100 + Math.random() * 150, platformHeight);
+                    
+                    // More frequent coins in Stage 1
+                    const coinChance = currentStage === 1 ? 0.8 : (currentStage === 2 ? 0.7 : 0.5);
+                    if (Math.random() > 1 - coinChance) {
+                        const coinCount = currentStage === 1 ? Math.floor(Math.random() * 3) + 1 : (currentStage === 2 ? Math.floor(Math.random() * 2) + 1 : 1);
+                        for (let i = 0; i < coinCount; i++) {
+                            createCoin(gameWidth + Math.random() * 500 + i * 30, platformY - 50);
+                        }
+                    }
+                    
+                    // Spawn mushrooms occasionally (only in stages 2 and 3)
+                    if (Math.random() > 0.9 && currentStage >= 2) {
+                        createMushroom(gameWidth + Math.random() * 500, platformY - 50);
+                    }
+                    
+                    if (Math.random() > 0.7) {
+                        createEnemy(gameWidth + Math.random() * 500, gameHeight - groundHeight - (isMobile ? 35 : 40));
+                    }
+                }, isMobile ? 2500 : 2000);
+            }
+            
+            function clearGameElements() {
+                // Remove all platforms
+                platforms.forEach(platform => {
+                    if (platform.element && platform.element.parentNode) {
+                        platform.element.parentNode.removeChild(platform.element);
+                    }
+                });
+                
+                // Remove all coins
+                coins.forEach(coin => {
+                    if (coin.element && coin.element.parentNode) {
+                        coin.element.parentNode.removeChild(coin.element);
+                    }
+                });
+                
+                // Remove all mushrooms
+                mushrooms.forEach(mushroom => {
+                    if (mushroom.element && mushroom.element.parentNode) {
+                        mushroom.element.parentNode.removeChild(mushroom.element);
+                    }
+                });
+                
+                // Remove all enemies
+                enemies.forEach(enemy => {
+                    if (enemy.element && enemy.element.parentNode) {
+                        enemy.element.parentNode.removeChild(enemy.element);
+                    }
+                });
+                
+                // Clear arrays
+                platforms = [];
+                coins = [];
+                mushrooms = [];
+                enemies = [];
+            }
+            
+            function updateGame() {
+                if (!gameStarted || isTransitioning) return;
+                
+                // Update background position for parallax effect
+                backgroundPos -= gameSpeed * 0.5;
+                gameContainer.style.backgroundPosition = backgroundPos + 'px bottom';
+                
+                // Apply gravity to Mario
+                marioVelocityY += gravity;
+                marioY += marioVelocityY;
+                
+                // Check if Mario is on ground or platform
+                let onSurface = false;
+                
+                // Check ground collision
+                if (marioY >= gameHeight - marioHeight - groundHeight) {
+                    marioY = gameHeight - marioHeight - groundHeight;
+                    marioVelocityY = 0;
+                    onSurface = true;
+                    isJumping = false;
+                }
+                
+                // Check platform collision
+                for (let i = 0; i < platforms.length; i++) {
+                    const platform = platforms[i];
+                    if (
+                        marioX + marioWidth > platform.x &&
+                        marioX < platform.x + platform.width &&
+                        marioY + marioHeight >= platform.y &&
+                        marioY + marioHeight <= platform.y + 10 &&
+                        marioVelocityY > 0
+                    ) {
+                        marioY = platform.y - marioHeight;
+                        marioVelocityY = 0;
+                        onSurface = true;
+                        isJumping = false;
+                    }
+                }
+                
+                // Move Mario left/right
+                let moveSpeed = isMobile ? 4 : 5;
+                
+                // Increase speed in super mode
+                if (isSuperMode) {
+                    moveSpeed *= 1.5;
+                }
+                
+                if (isMovingLeft) {
+                    marioX -= moveSpeed;
+                    mario.style.transform = 'scaleX(-1)';
+                }
+                
+                if (isMovingRight) {
+                    marioX += moveSpeed;
+                    mario.style.transform = 'scaleX(1)';
+                }
+                
+                // Keep Mario within game bounds
+                if (marioX < 0) marioX = 0;
+                if (marioX > gameWidth - marioWidth) marioX = gameWidth - marioWidth;
+                
+                // Check if Mario fell off the bottom of the screen
+                if (marioY > gameHeight + 100) {
+                    loseLife();
+                    return;
+                }
+                
+                // Update Mario position
+                mario.style.left = marioX + 'px';
+                mario.style.bottom = (gameHeight - marioY - marioHeight) + 'px';
+                
+                // Move platforms, coins, mushrooms, enemies
+                for (let i = platforms.length - 1; i >= 0; i--) {
+                    const platform = platforms[i];
+                    platform.x -= gameSpeed;
+                    platform.element.style.left = platform.x + 'px';
+                    
+                    // Remove platforms that are off-screen
+                    if (platform.x + platform.width < -100) {
+                        if (platform.element && platform.element.parentNode) {
+                            gameContainer.removeChild(platform.element);
+                        }
+                        platforms.splice(i, 1);
+                    }
+                }
+                
+                const coinSize = isMobile ? 20 : 25;
+                
+                for (let i = coins.length - 1; i >= 0; i--) {
+                    const coin = coins[i];
+                    coin.x -= gameSpeed;
+                    coin.element.style.left = coin.x + 'px';
+                    
+                    // Check coin collection
+                    if (
+                        marioX + marioWidth > coin.x &&
+                        marioX < coin.x + coinSize &&
+                        marioY + marioHeight > coin.y &&
+                        marioY < coin.y + coinSize
+                    ) {
+                        if (coin.element && coin.element.parentNode) {
+                            gameContainer.removeChild(coin.element);
+                        }
+                        coins.splice(i, 1);
+                        
+                        // Award more points in Stage 1 or in super mode
+                        const pointsMultiplier = (currentStage === 1 ? 1.5 : 1) * (isSuperMode ? 2 : 1);
+                        const pointsGained = Math.floor(10 * pointsMultiplier);
+                        score += pointsGained;
+                        
+                        scoreDisplay.textContent = 'Score: ' + score;
+                        
+                        // Check if score threshold reached for stage progression
+                        checkStageProgression();
+                        
+                        // Play coin sound
+                        try {
+                            coinSound.currentTime = 0;
+                            coinSound.play().catch(error => {
+                                console.error("Could not play coin sound:", error);
+                            });
+                        } catch (e) {
+                            console.error("Error playing coin sound:", e);
+                        }
+                        
+                        continue;
+                    }
+                    
+                    // Remove coins that are off-screen
+                    if (coin.x + coinSize < -100) {
+                        if (coin.element && coin.element.parentNode) {
+                            gameContainer.removeChild(coin.element);
+                        }
+                        coins.splice(i, 1);
+                    }
+                }
+                
+                const mushroomSize = isMobile ? (isLandscape ? 25 : 30) : 35;
+                
+                for (let i = mushrooms.length - 1; i >= 0; i--) {
+                    const mushroom = mushrooms[i];
+                    mushroom.x -= gameSpeed;
+                    mushroom.element.style.left = mushroom.x + 'px';
+                    
+                    // Check mushroom collection
+                    if (
+                        marioX + marioWidth > mushroom.x &&
+                        marioX < mushroom.x + mushroomSize &&
+                        marioY + marioHeight > mushroom.y &&
+                        marioY < mushroom.y + mushroomSize
+                    ) {
+                        if (mushroom.element && mushroom.element.parentNode) {
+                            gameContainer.removeChild(mushroom.element);
+                        }
+                        mushrooms.splice(i, 1);
+                        
+                        // Activate super mode
+                        activateSuperMode();
+                        
+                        continue;
+                    }
+                    
+                    // Remove mushrooms that are off-screen
+                    if (mushroom.x + mushroomSize < -100) {
+                        if (mushroom.element && mushroom.element.parentNode) {
+                            gameContainer.removeChild(mushroom.element);
+                        }
+                        mushrooms.splice(i, 1);
+                    }
+                }
+                
+                const enemySize = isMobile ? (isLandscape ? 30 : 35) : 40;
+                
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const enemy = enemies[i];
+                    enemy.x -= (gameSpeed + 1);
+                    enemy.element.style.left = enemy.x + 'px';
+                    
+                    // Check enemy collision
+                    if (
+                        !isInvulnerable &&
+                        marioX + marioWidth > enemy.x + 10 &&
+                        marioX + 10 < enemy.x + enemySize - 10 &&
+                        marioY + marioHeight > enemy.y + 10 &&
+                        marioY + 10 < enemy.y + enemySize - 10
+                    ) {
+                        // In super mode, destroy enemy instead of losing a life
+                        if (isSuperMode) {
+                            if (enemy.element && enemy.element.parentNode) {
+                                gameContainer.removeChild(enemy.element);
+                            }
+                            enemies.splice(i, 1);
+                            
+                            // Award points for defeating enemy
+                            score += 20;
+                            scoreDisplay.textContent = 'Score: ' + score;
+                            
+                            // Check if score threshold reached for stage progression
+                            checkStageProgression();
+                        } else {
+                            // Lose a life
+                            loseLife();
+                            return;
+                        }
+                    }
+                    
+                    // Remove enemies that are off-screen
+                    if (enemy.x + enemySize < -100) {
+                        if (enemy.element && enemy.element.parentNode) {
+                            gameContainer.removeChild(enemy.element);
+                        }
+                        enemies.splice(i, 1);
+                    }
+                }
+                
+                // Check if we've reached stage 3 and score is high enough to complete the game
+                if (currentStage === 3 && score >= 500) {
+                    completeGame();
+                }
+            }
+            
+            function completeGame() {
+                gameStarted = false;
+                clearInterval(gameInterval);
+                if (window.elementGenerator) {
+                    clearInterval(window.elementGenerator);
+                }
+                
+                // Deactivate super mode if active
+                if (isSuperMode) {
+                    deactivateSuperMode();
+                }
+                
+                // Stop background music
+                try {
+                    backgroundMusic.pause();
+                    backgroundMusic.currentTime = 0;
+                } catch (e) {
+                    console.error("Error stopping background music:", e);
+                }
+                
+                // Show game complete screen
+                completeScoreDisplay.textContent = score;
+                gameCompleteScreen.style.display = 'flex';
+            }
+            
+            function loseLife() {
+                lives--;
+                updateLivesDisplay();
+                
+                // Deactivate super mode if active
+                if (isSuperMode) {
+                    deactivateSuperMode();
+                }
+                
+                if (lives <= 0) {
+                    // Game over
+                    gameOver();
+                } else {
+                    // Reset Mario position
+                    marioX = 50;
+                    marioY = gameHeight - marioHeight - groundHeight;
+                    mario.style.left = marioX + 'px';
+                    mario.style.bottom = (gameHeight - marioY - marioHeight) + 'px';
+                    
+                    // Make Mario invulnerable temporarily
+                    makeInvulnerable();
+                }
+            }
+            
+            function gameOver() {
+                gameStarted = false;
+                clearInterval(gameInterval);
+                if (window.elementGenerator) {
+                    clearInterval(window.elementGenerator);
+                }
+                
+                // Stop background music
+                try {
+                    backgroundMusic.pause();
+                    backgroundMusic.currentTime = 0;
+                } catch (e) {
+                    console.error("Error stopping background music:", e);
+                }
+                
+                // Show game over screen
+                finalScoreDisplay.textContent = score;
+                gameOverScreen.style.display = 'flex';
+            }
+            
+            function jump() {
+                if (!isJumping) {
+                    // Higher jump in super mode
+                    const jumpMultiplier = isSuperMode ? 1.3 : 1;
+                    marioVelocityY = -jumpForce * jumpMultiplier;
+                    isJumping = true;
+                    
+                    // Play jump sound
+                    try {
+                        jumpSound.currentTime = 0;
+                        jumpSound.play().catch(error => {
+                            console.error("Could not play jump sound:", error);
+                        });
+                    } catch (e) {
+                        console.error("Error playing jump sound:", e);
+                    }
+                }
+            }
+            
+            function createPlatform(x, y, width, height) {
+                const platform = document.createElement('div');
+                platform.className = 'platform';
+                platform.style.left = x + 'px';
+                platform.style.top = y + 'px';
+                platform.style.width = width + 'px';
+                platform.style.height = height + 'px';
+                
+                // Set the correct background image based on current stage
+                platform.style.backgroundImage = `url('${stageAssets[currentStage].brick}')`;
+                
+                gameContainer.appendChild(platform);
+                
+                platforms.push({
+                    element: platform,
+                    x: x,
+                    y: y,
+                    width: width,
+                    height: height
+                });
+            }
+            
+            function createCoin(x, y) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                coin.style.left = x + 'px';
+                coin.style.top = y + 'px';
+                gameContainer.appendChild(coin);
+                
+                coins.push({
+                    element: coin,
+                    x: x,
+                    y: y
+                });
+            }
+            
+            function createMushroom(x, y) {
+                const mushroom = document.createElement('div');
+                mushroom.className = 'mushroom';
+                mushroom.style.left = x + 'px';
+                mushroom.style.top = y + 'px';
+                gameContainer.appendChild(mushroom);
+                
+                mushrooms.push({
+                    element: mushroom,
+                    x: x,
+                    y: y
+                });
+            }
+            
+            function createEnemy(x, y) {
+                const enemy = document.createElement('div');
+                enemy.className = 'enemy';
+                enemy.style.left = x + 'px';
+                enemy.style.top = y + 'px';
+                gameContainer.appendChild(enemy);
+                
+                enemies.push({
+                    element: enemy,
+                    x: x,
+                    y: y
+                });
+            }
+            
+            // Keyboard controls
+            document.addEventListener('keydown', function(event) {
+                if (!gameStarted || isTransitioning) return;
+                
+                switch(event.key) {
+                    case 'ArrowLeft':
+                        isMovingLeft = true;
+                        break;
+                    case 'ArrowRight':
+                        isMovingRight = true;
+                        break;
+                    case 'ArrowUp':
+                    case ' ':
+                        jump();
+                        break;
+                }
+            });
+            
+            document.addEventListener('keyup', function(event) {
+                switch(event.key) {
+                    case 'ArrowLeft':
+                        isMovingLeft = false;
+                        break;
+                    case 'ArrowRight':
+                        isMovingRight = false;
+                        break;
+                }
+            });
+            
+            // Touch controls
+            leftBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                isMovingLeft = true;
+            }, { passive: false });
+            
+            leftBtn.addEventListener('touchend', function() {
+                isMovingLeft = false;
+            });
+            
+            rightBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                isMovingRight = true;
+            }, { passive: false });
+            
+            rightBtn.addEventListener('touchend', function() {
+                isMovingRight = false;
+            });
+            
+            jumpBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                jump();
+            }, { passive: false });
+        });
+    </script>
+</body>
+</html>
